@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Não Pode - O Jogo das Proibições</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap');
+
+        :root {
+            --blue-header: #1e8bcc;
+            --yellow-item: #f4b41a;
+            --card-border: #222;
+            --bg-color: #f0f4f8;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            /* Define o fundo da página como branco */
+            background-color: #ffffff;
+            /* Aplica o padrão de pontilhado na página toda */
+            background-image: radial-gradient(#d4d4d4 15%, transparent 16%), radial-gradient(#d4d4d4 15%, transparent 16%);
+            background-size: 14px 14px;
+            background-position: 0 0, 7px 7px;
+
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+
+        #timer {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--card-border);
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
+        }
+
+        .card {
+            background-color: white;
+            border: 3px solid var(--card-border);
+            border-radius: 16px;
+
+            /* MODIFICADO: Agora tem 2rem em cima/baixo e 1.5rem nas laterais (esquerda e direita iguais) */
+            padding: 2rem 1.5rem;
+
+            width: 100%;
+            max-width: 320px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+            position: relative;
+            box-sizing: border-box;
+            /* Garante que o cálculo de largura fique perfeito */
+        }
+
+        .word-row {
+            display: flex;
+            align-items: center;
+            position: relative;
+            margin-bottom: 0.5rem;
+        }
+
+        .target-container {
+            margin-bottom: 1.5rem;
+        }
+
+        .icon {
+            font-size: 2rem;
+            position: absolute;
+            left: -2.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+            filter: drop-shadow(1px 1px 0px #000);
+        }
+
+        /* Estilo da caixa Azul (Palavra Permitida) */
+        .target-box {
+            background-color: var(--blue-header);
+            color: white;
+            border: 3px solid var(--card-border);
+            border-radius: 8px;
+            width: 100%;
+            padding: 0.8rem;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-sizing: border-box;
+        }
+
+        /* Lista de palavras proibidas */
+        .forbidden-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+        }
+
+        /* Estilo das caixas Amarelas (Palavras Proibidas) */
+        .forbidden-box {
+            background-color: var(--yellow-item);
+            color: #111;
+            border: 3px solid var(--card-border);
+            border-radius: 8px;
+            width: 100%;
+            padding: 0.6rem;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            box-sizing: border-box;
+        }
+
+        .action-btn {
+            background-color: var(--blue-header);
+            color: white;
+            border: 3px solid var(--card-border);
+            padding: 1rem 2.5rem;
+            font-size: 1.3rem;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 2rem;
+            box-shadow: 0 6px 0px var(--card-border);
+            transition: all 0.1s;
+            text-transform: uppercase;
+        }
+
+        .action-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0px var(--card-border);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="timer">01:00</div>
+
+    <div class="card">
+        <div class="word-row target-container">
+            <!-- <span class="icon">👍</span> -->
+            <div class="target-box" id="target-word">CARREGANDO...</div>
+        </div>
+
+        <div class="forbidden-list" id="forbidden-list">
+        </div>
+    </div>
+
+    <button class="action-btn" onclick="nextCard()">Próxima Palavra</button>
+
+    <script>
+        // Adicionei as cartas que você mandou na foto para testarmos!
+        const deck = [
+            { word: "Fênix", forbidden: ["Pássaro", "Fogo", "Renascer", "Cinzas", "Ave"] },
+            { word: "Brechó", forbidden: ["Usado", "Roupa", "Loja", "Antigo", "Barato"] },
+            { word: "Monte Everest", forbidden: ["Maior", "Montanha", "Escalar", "Alta", "Pico"] },
+            { word: "Medalha Olímpica", forbidden: ["Ouro", "Pódio", "Atleta", "Prata", "Bronze"] },
+            { word: "Praia", forbidden: ["Areia", "Mar", "Sol", "Onda", "Calor"] },
+            { word: "Cachorro", forbidden: ["Latir", "Pet", "Animal", "Fiel", "Ração"] },
+            { word: "Café", forbidden: ["Acordar", "Quente", "Bebida", "Xícara", "Preto"] },
+            { word: "Pipoca", forbidden: ["Cinema", "Milho", "Salgada", "Panela", "Filme"] },
+            { word: "Celular", forbidden: ["Telefone", "Tela", "Ligar", "Mensagem", "App"] },
+            { word: "Bicicleta", forbidden: ["Pedal", "Rodas", "Andar", "Guidão", "Magrela"] },
+            { word: "Chocolate", forbidden: ["Doce", "Cacau", "Barra", "Preto", "Bombom"] },
+            { word: "Internet", forbidden: ["Wi-Fi", "Rede", "Computador", "Site", "Conectar"] },
+            { word: "Casamento", forbidden: ["Noiva", "Festa", "Igreja", "Aliança", "Noivo"] },
+            { word: "Espelho", forbidden: ["Reflexo", "Vidro", "Olhar", "Rosto", "Imagem"] },
+            { word: "Gato", forbidden: ["Miar", "Felino", "Animal", "Pet", "Bigode"] },
+            { word: "Aniversário", forbidden: ["Bolo", "Festa", "Parabéns", "Velas", "Idade"] },
+            { word: "Dentista", forbidden: ["Dente", "Boca", "Escova", "Médico", "Cadeira"] },
+            { word: "Supermercado", forbidden: ["Compras", "Carrinho", "Comida", "Preço", "Caixa"] },
+            { word: "Sapato", forbidden: ["Pé", "Meia", "Calçar", "Salto", "Tênis"] },
+            { word: "Videogame", forbidden: ["Jogo", "Console", "Controle", "Televisão", "Jogar"] },
+            { word: "Chuva", forbidden: ["Água", "Nuvem", "Guarda-chuva", "Molhar", "Tempestade"] },
+            { word: "Dinheiro", forbidden: ["Moeda", "Nota", "Banco", "Comprar", "Rico"] },
+            { word: "Relógio", forbidden: ["Hora", "Tempo", "Pulso", "Minutos", "Despertador"] },
+            { word: "Astronauta", forbidden: ["Espaço", "Lua", "Nave", "Foguete", "Estrelas"] },
+            { word: "Teatro", forbidden: ["Palco", "Ator", "Peça", "Público", "Ingresso"] },
+            { word: "Pizzaria", forbidden: ["Massa", "Queijo", "Forno", "Entrega", "Fatia"] },
+            { word: "Hambúrguer", forbidden: ["Carne", "Pão", "Queijo", "Fast-food", "Lanche"] },
+            { word: "Leão", forbidden: ["Rei", "Selva", "Animal", "Juba", "Rugir"] },
+            { word: "Óculos", forbidden: ["Olho", "Ver", "Lente", "Grau", "Rosto"] },
+            { word: "Cinema", forbidden: ["Filme", "Tela", "Pipoca", "Ingresso", "Cadeira"] },
+            { word: "Bombeiro", forbidden: ["Fogo", "Água", "Caminhão", "Sirene", "Apagar"] },
+            { word: "Dormir", forbidden: ["Cama", "Noite", "Sono", "Sonhar", "Travesseiro"] },
+            { word: "Escola", forbidden: ["Professor", "Aluno", "Aula", "Estudar", "Caderno"] },
+            { word: "Tubarão", forbidden: ["Mar", "Peixe", "Dentes", "Sangue", "Oceano"] },
+            { word: "Violão", forbidden: ["Música", "Cordas", "Tocar", "Instrumento", "Som"] },
+            { word: "Churrasco", forbidden: ["Carne", "Grelha", "Carvão", "Domingo", "Espetinho"] },
+            { word: "Avião", forbidden: ["Voar", "Céu", "Asas", "Piloto", "Viagem"] },
+            { word: "Biblioteca", forbidden: ["Livro", "Ler", "Silêncio", "Estudar", "Estante"] },
+            { word: "Vampiro", forbidden: ["Sangue", "Morcego", "Noite", "Dentes", "Drácula"] },
+            { word: "Castelo", forbidden: ["Rei", "Rainha", "Princesa", "Pedra", "Antigo"] },
+            { word: "Elevador", forbidden: ["Subir", "Descer", "Prédio", "Botão", "Andar"] },
+            { word: "Espada", forbidden: ["Luta", "Cavaleiro", "Lâmina", "Cortar", "Arma"] },
+            { word: "Fotógrafo", forbidden: ["Câmera", "Foto", "Flash", "Imagem", "Clique"] },
+            { word: "Girafa", forbidden: ["Pescoço", "Alta", "Animal", "Savana", "Árvore"] },
+            { word: "Gravata", forbidden: ["Pescoço", "Terno", "Camisa", "Casamento", "Formal"] },
+            { word: "Hospital", forbidden: ["Médico", "Doente", "Remédio", "Enfermeira", "Saúde"] },
+            { word: "Magia", forbidden: ["Mágico", "Truque", "Cartola", "Ilusão", "Varinha"] },
+            { word: "Maquiagem", forbidden: ["Rosto", "Batom", "Base", "Beleza", "Mulher"] },
+            { word: "Melancia", forbidden: ["Fruta", "Verde", "Vermelha", "Semente", "Grande"] },
+            { word: "Navio", forbidden: ["Mar", "Água", "Barco", "Capitão", "Cruzeiro"] },
+            { word: "Ônibus", forbidden: ["Transporte", "Rodas", "Motorista", "Passagem", "Ponto"] },
+            { word: "Palhaço", forbidden: ["Circo", "Nariz", "Rir", "Maquiagem", "Engraçado"] },
+            { word: "Passaporte", forbidden: ["Viagem", "País", "Visto", "Aeroporto", "Documento"] },
+            { word: "Pirata", forbidden: ["Navio", "Tesouro", "Tapa-olho", "Mar", "Gancho"] },
+            { word: "Polícia", forbidden: ["Ladrão", "Preso", "Carro", "Sirene", "Algema"] },
+            { word: "Sabonete", forbidden: ["Banho", "Água", "Cheiro", "Lavar", "Espuma"] },
+            { word: "Segredo", forbidden: ["Contar", "Ouvido", "Esconder", "Silêncio", "Amigo"] },
+            { word: "Sushi", forbidden: ["Peixe", "Arroz", "Japonês", "Alga", "Hashi"] },
+            { word: "Tatuagem", forbidden: ["Pele", "Agulha", "Desenho", "Tinta", "Corpo"] },
+            { word: "Travesseiro", forbidden: ["Cama", "Cabeça", "Dormir", "Macio", "Pena"] },
+            { word: "Xadrez", forbidden: ["Jogo", "Tabuleiro", "Peças", "Rei", "Xeque-mate"] },
+            { word: "Zumbi", forbidden: ["Morto", "Vivo", "Cérebro", "Monstro", "Apocalipse"] },
+            { word: "Abajur", forbidden: ["Luz", "Quarto", "Lâmpada", "Cama", "Noite"] },
+            { word: "Geladeira", forbidden: ["Frio", "Comida", "Cozinha", "Congelador", "Porta"] },
+            { word: "Espaguete", forbidden: ["Massa", "Macarrão", "Molho", "Itália", "Prato"] },
+            { word: "Girassol", forbidden: ["Flor", "Amarelo", "Sol", "Planta", "Semente"] },
+            { word: "Dinossauro", forbidden: ["Extinto", "Fóssil", "Antigo", "Monstro", "Réptil"] },
+            { word: "Notebook", forbidden: ["Computador", "Laptop", "Tela", "Teclado", "Trabalho"] },
+            { word: "Microfone", forbidden: ["Cantar", "Voz", "Som", "Palco", "Show"] },
+            { word: "Almofada", forbidden: ["Sofá", "Sala", "Macio", "Sentar", "Decoração"] },
+            { word: "Ventilador", forbidden: ["Vento", "Calor", "Ar", "Hélice", "Girar"] },
+            { word: "Passarinho", forbidden: ["Voar", "Pena", "Canto", "Gaiola", "Árvore"] },
+            { word: "Skate", forbidden: ["Rodinhas", "Prancha", "Manobra", "Asfalto", "Esporte"] },
+            { word: "Cachoeira", forbidden: ["Água", "Queda", "Rio", "Natureza", "Banho"] },
+            { word: "Academia", forbidden: ["Treino", "Peso", "Malhar", "Suor", "Exercício"] },
+            { word: "Chiclete", forbidden: ["Mascar", "Doce", "Boca", "Bolha", "Mastigar"] },
+            { word: "Guarda-chuva", forbidden: ["Chuva", "Sol", "Proteger", "Sombrinha", "Vento"] },
+            { word: "Tesoura", forbidden: ["Cortar", "Papel", "Cabelo", "Escola", "Lâmina"] },
+            { word: "Mochila", forbidden: ["Costas", "Escola", "Viagem", "Guardar", "Alça"] },
+            { word: "Perfume", forbidden: ["Cheiro", "Fragrância", "Vidro", "Borrifar", "Odor"] },
+            { word: "Mel", forbidden: ["Abelha", "Doce", "Inseto", "Xarope", "Flor"] },
+            { word: "Planta", forbidden: ["Verde", "Terra", "Vaso", "Regar", "Folha"] },
+            { word: "Lençol", forbidden: ["Cama", "Dormir", "Tecido", "Cobertor", "Macio"] },
+            { word: "Super-herói", forbidden: ["Capa", "Poder", "Quadrinhos", "Herói", "Salvar"] },
+            { word: "Espirro", forbidden: ["Nariz", "Saúde", "Gripe", "Atchim", "Alergia"] },
+            { word: "Piscina", forbidden: ["Água", "Nadar", "Cloro", "Verão", "Azul"] },
+            { word: "Picolé", forbidden: ["Gelado", "Sorvete", "Palito", "Fruta", "Verão"] },
+            { word: "Janela", forbidden: ["Vidro", "Ver", "Olhar", "Casa", "Parede"] },
+            { word: "Livro", forbidden: ["Ler", "Páginas", "Biblioteca", "História", "Autor"] },
+            { word: "Relâmpago", forbidden: ["Chuva", "Trovão", "Céu", "Luz", "Tempestade"] },
+            { word: "Carro", forbidden: ["Dirigir", "Roda", "Motor", "Estrada", "Veículo"] },
+            { word: "Estrela", forbidden: ["Céu", "Noite", "Brilhar", "Galáxia", "Universo"] },
+            { word: "Escova de Dentes", forbidden: ["Boca", "Dente", "Limpar", "Pasta", "Banheiro"] },
+            { word: "Fogueira", forbidden: ["Fogo", "Madeira", "Acampar", "Calor", "São João"] },
+            { word: "Caneta", forbidden: ["Escrever", "Papel", "Tinta", "Azul", "Caderno"] },
+            { word: "Queijo", forbidden: ["Leite", "Rato", "Pizza", "Amarelo", "Mineiro"] },
+            { word: "Algodão-doce", forbidden: ["Parque", "Circo", "Doce", "Rosa", "Açúcar"] },
+            // ---- EXPANSÃO: ARTISTAS E CULTURA BRASILEIRA ----
+            { word: "Anitta", forbidden: ["Cantora", "Funk", "Poder", "Dança", "Pop"] },
+            { word: "Ivete Sangalo", forbidden: ["Cantora", "Axé", "Bahia", "Carnaval", "Poeira"] },
+            { word: "Luan Santana", forbidden: ["Sertanejo", "Meteoro", "Cantor", "Música", "Fãs"] },
+            { word: "Roberto Carlos", forbidden: ["Rei", "Cantor", "Especial", "Natal", "Emoções"] },
+            { word: "Silvio Santos", forbidden: ["Apresentador", "TV", "SBT", "Aviãozinho", "Domingo"] },
+            { word: "Fernanda Montenegro", forbidden: ["Atriz", "Oscar", "Novela", "Cinema", "Teatro"] },
+            { word: "Alok", forbidden: ["DJ", "Eletrônica", "Música", "Show", "Óculos"] },
+            { word: "Pabllo Vittar", forbidden: ["Drag", "Cantora", "Pop", "Voz", "Música"] },
+            { word: "Zeca Pagodinho", forbidden: ["Samba", "Pagode", "Cerveja", "Xerém", "Cantor"] },
+            { word: "Tarsila do Amaral", forbidden: ["Pintora", "Abaporu", "Arte", "Quadro", "Moderna"] },
+            { word: "Carmen Miranda", forbidden: ["Frutas", "Chapéu", "Cantora", "Hollywood", "Samba"] },
+            { word: "Jorge Ben Jor", forbidden: ["Cantor", "Música", "Samba", "Violão", "Banda"] },
+            { word: "Caetano Veloso", forbidden: ["Cantor", "MPB", "Bahia", "Música", "Tropicália"] },
+            { word: "Gilberto Gil", forbidden: ["Cantor", "Imortal", "Ministro", "MPB", "Música"] },
+            { word: "Pixinguinha", forbidden: ["Choro", "Música", "Flauta", "Carinhoso", "Compositor"] },
+            { word: "Brigadeiro", forbidden: ["Doce", "Chocolate", "Festa", "Granulado", "Panela"] },
+            { word: "Coxinha", forbidden: ["Salgado", "Frango", "Frita", "Catupiry", "Lanche"] },
+            { word: "Pão de Queijo", forbidden: ["Minas", "Café", "Forno", "Lanche", "Quente"] },
+            { word: "Pastel", forbidden: ["Feira", "Frito", "Carne", "Queijo", "Caldo de cana"] },
+            { word: "Feijoada", forbidden: ["Feijão", "Porco", "Sábado", "Arroz", "Couve"] },
+            { word: "Caipirinha", forbidden: ["Limão", "Cachaça", "Bebida", "Álcool", "Gelo"] },
+            { word: "Carnaval", forbidden: ["Festa", "Bloco", "Desfile", "Samba", "Fevereiro"] },
+            { word: "Festa Junina", forbidden: ["São João", "Quadrilha", "Quentão", "Pipoca", "Fogueira"] },
+            { word: "Capoeira", forbidden: ["Luta", "Dança", "Berimbau", "Roda", "Brasil"] },
+            { word: "Cristo Redentor", forbidden: ["Rio", "Estátua", "Corcovado", "Monumento", "Turista"] },
+            { word: "Maracanã", forbidden: ["Estádio", "Futebol", "Jogo", "Rio", "Campo"] },
+            { word: "Amazônia", forbidden: ["Floresta", "Rio", "Verde", "Árvores", "Animais"] },
+            { word: "Big Brother", forbidden: ["Reality", "Globo", "Casa", "Paredão", "TV"] },
+            { word: "Novela", forbidden: ["Globo", "TV", "Ator", "Drama", "Capítulo"] },
+            { word: "Carreta Furacão", forbidden: ["Dança", "Fofão", "Rua", "Personagens", "Pular"] },
+            // ---- EXPANSÃO: CINEMA INTERNACIONAL E HOLLYWOOD ----
+            { word: "Tom Cruise", forbidden: ["Ator", "Missão Impossível", "Top Gun", "Ação", "Dublê"] },
+            { word: "Leonardo DiCaprio", forbidden: ["Titanic", "Oscar", "Ator", "Inception", "Lobo de Wall Street"] },
+            { word: "Brad Pitt", forbidden: ["Ator", "Clube da Luta", "Hollywood", "Angelina Jolie", "Troia"] },
+            { word: "Angelina Jolie", forbidden: ["Atriz", "Lara Croft", "Malévola", "Brad Pitt", "Hollywood"] },
+            { word: "Johnny Depp", forbidden: ["Jack Sparrow", "Piratas do Caribe", "Ator", "Edward", "Maquiagem"] },
+            { word: "Meryl Streep", forbidden: ["Atriz", "Oscar", "O Diabo Veste Prada", "Hollywood", "Indicações"] },
+            { word: "Keanu Reeves", forbidden: ["Matrix", "John Wick", "Neo", "Ator", "Velocidade Máxima"] },
+            { word: "Robert Downey Jr.", forbidden: ["Homem de Ferro", "Marvel", "Tony Stark", "Ator", "Vingadores"] },
+            { word: "Scarlett Johansson", forbidden: ["Viúva Negra", "Marvel", "Atriz", "Vingadores", "Hollywood"] },
+            { word: "Dwayne Johnson", forbidden: ["The Rock", "Velozes e Furiosos", "Jumanji", "Forte", "Músculo"] },
+            { word: "Will Smith", forbidden: ["Homens de Preto", "Maluco no Pedaço", "Oscar", "Ator", "Hollywood"] },
+            { word: "Jennifer Lawrence", forbidden: ["Jogos Vorazes", "Katniss", "Atriz", "Oscar", "Mística"] },
+            { word: "Harry Potter", forbidden: ["Bruxo", "Magia", "Hogwarts", "Hermione", "Cicatriz"] },
+            { word: "Jack Sparrow", forbidden: ["Capitão", "Piratas do Caribe", "Pérola Negra", "Mar", "Johnny Depp"] },
+            { word: "James Bond", forbidden: ["007", "Espião", "Agente", "Secreto", "Filme"] },
+            { word: "Batman", forbidden: ["Bruce Wayne", "Gotham", "Morcego", "Coringa", "Herói"] },
+            { word: "Coringa", forbidden: ["Batman", "Vilão", "Gotham", "Heath Ledger", "Palhaço"] },
+            { word: "Darth Vader", forbidden: ["Star Wars", "Luke", "Força", "Vilão", "Anakin"] },
+            { word: "Marilyn Monroe", forbidden: ["Loira", "Atriz", "Vestido Branco", "Ícone", "Hollywood"] },
+            { word: "Steven Spielberg", forbidden: ["Diretor", "Tubarão", "Jurassic Park", "E.T.", "Cinema"] },
+            { word: "Arnold Schwarzenegger", forbidden: ["Exterminador do Futuro", "Músculo", "Robô", "Ator", "Bombado"] },
+            { word: "Sylvester Stallone", forbidden: ["Rocky", "Rambo", "Boxeador", "Ator", "Luta"] },
+            { word: "Emma Watson", forbidden: ["Hermione", "Harry Potter", "Atriz", "Bela e a Fera", "Britânica"] },
+            { word: "Tom Hanks", forbidden: ["Forrest Gump", "Náufrago", "Toy Story", "Oscar", "Ator"] },
+            { word: "Lady Gaga", forbidden: ["Nasce uma Estrela", "Cantora", "Pop", "Atriz", "Filme"] },
+            { word: "Zendaya", forbidden: ["Homem-Aranha", "Euphoria", "Atriz", "Duna", "Hollywood"] },
+            { word: "Chris Hemsworth", forbidden: ["Thor", "Marvel", "Martelo", "Vingadores", "Loiro"] },
+            { word: "Margot Robbie", forbidden: ["Barbie", "Arlequina", "Atriz", "Lobo de Wall Street", "Loira"] },
+            { word: "Harrison Ford", forbidden: ["Indiana Jones", "Han Solo", "Star Wars", "Ator", "Chicote"] },
+            { word: "Barbie", forbidden: ["Boneca", "Rosa", "Margot Robbie", "Ken", "Filme"] }
+        ];
+
+        let timeLeft = 60;
+        let timerId;
+
+        function startTimer() {
+            clearInterval(timerId);
+            timeLeft = 60;
+            document.getElementById('timer').innerText = "01:00";
+            document.getElementById('timer').style.color = "var(--card-border)"; // Reseta cor
+
+            timerId = setInterval(() => {
+                timeLeft--;
+                let sec = timeLeft < 10 ? "0" + timeLeft : timeLeft;
+                document.getElementById('timer').innerText = `00:${sec}`;
+
+                // Fica vermelho nos últimos 10 segundos
+                if (timeLeft <= 10) {
+                    document.getElementById('timer').style.color = "#d62828";
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerId);
+                    // alert("TEMPO ESGOTADO! ⏰");
+                }
+            }, 1000);
+        }
+
+        function nextCard() {
+            const randomIndex = Math.floor(Math.random() * deck.length);
+            const card = deck[randomIndex];
+
+            // Atualiza a palavra principal
+            document.getElementById('target-word').innerText = card.word;
+
+            // Atualiza as palavras proibidas
+            const forbiddenList = document.getElementById('forbidden-list');
+            forbiddenList.innerHTML = ''; // Limpa a lista anterior
+
+            card.forbidden.forEach((word, index) => {
+                // Cria a linha
+                const row = document.createElement('div');
+                row.className = 'word-row';
+
+                // Adiciona o "polegar para baixo" apenas no primeiro item da lista (igual à imagem)
+                if (index === 0) {
+                    const icon = document.createElement('span');
+                    icon.className = 'icon';
+                    // icon.innerText = '👎';
+                    row.appendChild(icon);
+                }
+
+                // Cria a caixa amarela
+                const box = document.createElement('div');
+                box.className = 'forbidden-box';
+                box.innerText = word;
+
+                row.appendChild(box);
+                forbiddenList.appendChild(row);
+            });
+
+            startTimer();
+        }
+
+        // Inicia o jogo automaticamente ao carregar a página
+        window.onload = nextCard;
+    </script>
+
+</body>
+
+</html>
